@@ -110,7 +110,9 @@ tr.exp .x{float:right;margin-left:10px}
 .tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;white-space:nowrap;z-index:2}
 .tip b{color:var(--ink)}
 svg.bell{vertical-align:middle;margin:0 5px}
-@media (max-width:1380px){.xl{display:none}}
+.rqc{display:inline-flex;flex-direction:column;line-height:1.1;vertical-align:middle}.rqc small{font-size:10px;white-space:nowrap}
+@media (max-width:1800px){.xxl{display:none}}
+@media (max-width:1600px){.xl{display:none}}
 @media (max-width:860px){.rqx{display:none}}
 @media (max-width:440px){svg.bell{display:none}}
 @media (max-width:1120px){.l{display:none}td.cut{max-width:130px}}
@@ -205,7 +207,7 @@ function rqBell(z){if(z==null)return '';const zc=Math.max(-3,Math.min(3,z)),xz=(
   for(let i=0;i<=60;i++){const zz=-3+i/10;if(zz>zc)break;a+='L'+(i/60*46).toFixed(1)+' '+(13-11*Math.exp(-zz*zz/2)).toFixed(1)}
   a+=`L${xz.toFixed(1)} ${(13-11*Math.exp(-zc*zc/2)).toFixed(1)}L${xz.toFixed(1)} 13Z`;
   return `<svg class="bell" width="46" height="14" viewBox="0 0 46 14" aria-hidden="true"><path d="${a}" fill="var(--accent)" opacity="0.3"/><path d="${RQ_BELL}" fill="none" stroke="var(--muted)" stroke-width="1"/><line x1="${xz.toFixed(1)}" x2="${xz.toFixed(1)}" y1="1" y2="13" stroke="var(--accent)" stroke-width="1.6"/></svg>`}
-const rqCell=(r,n)=>r.rq==null?'–':`<span title="Rating quotient ${Math.round(r.rq)}: ${rqTop(r.rqp)} of the ${n.toLocaleString('en-GB')} ranked players, ${rqSig(r.rqz)} from the middle (100 = middle, 15 = one standard deviation)"><b>${Math.round(r.rq)}</b>${rqBell(r.rqz)}<span class="meta rqx">${rqTop(r.rqp)} · ${rqSig(r.rqz)}</span></span>`;
+const rqCell=(r,n)=>r.rq==null?'–':`<span title="Rating quotient ${Math.round(r.rq)}: ${rqTop(r.rqp)} of the ${n.toLocaleString('en-GB')} ranked players, ${rqSig(r.rqz)} from the middle (100 = middle, 15 = one standard deviation)" class="rqc"><span><b>${Math.round(r.rq)}</b>${rqBell(r.rqz)}</span><small class="meta rqx">${rqTop(r.rqp)} · ${rqSig(r.rqz)}</small></span>`;
 const past=()=>S.when<HIST.length;
 
 function controls(){
@@ -237,10 +239,10 @@ function table(){
     +th('v','Rating','r','xG difference per 90 against the average Premier League starter of his position')
     +th('rq','RQ','','Rating quotient: his place in the overall ranking on a normal scale (100 = the middle ranked player, 15 = one standard deviation), with his percentile and how many standard deviations (σ) from the middle')
     +th('se','±','r','Uncertainty of the rating (one standard error)')
-    +th('g','Goals a season','r s','Rating x 38 matches')
+    +th('g','Goals a season','r xxl','Rating x 38 matches')
     +th('lg','League level','r xl',"His league's level against the Premier League, for his position")
     +(gk?th('ss','Shot-stopping','r m','Goals prevented per 90 against the post-shot xG of the shots he faced, shrunk towards average')+th('shots','Shots faced','r m','Shots faced since 2022 that the rating rests on')+th('gp','Goals prevented','r l','Post-shot xG faced minus goals conceded, raw, since 2022')
-        :th('box','Box score','r m','What his own stats per 90 are worth, for his position')+th('on','On pitch','r m',"How his team's xG moves with him on the pitch, beyond what the box score explains")+th('fin','Finishing / saves','r l','Outfield: goals above his xG per 90, shrunk. Keepers: goals prevented per 90, shrunk'))
+        :th('box','Box score','r xl','What his own stats per 90 are worth, for his position')+th('on','On pitch','r xl',"How his team's xG moves with him on the pitch, beyond what the box score explains")+th('fin','Finishing / saves','r xl','Outfield: goals above his xG per 90, shrunk. Keepers: goals prevented per 90, shrunk'))
     +th('min','Minutes','r xl','Minutes in the last two years, all competitions')+'</tr>';
   const rows=all.slice(0,S.n);
   // Natural = Transfermarkt's position, 2nd = a further position he has started in; each with his rating from his
@@ -251,12 +253,12 @@ function table(){
   $('#body').innerHTML=rows.map(r=>{const k=r.pos==='GK';
     const nat=k?'<td class="m">–</td>':split(r.npos,r.vn,r.mn,r.ntm),sec=k||r.p2===r.pos?'<td class="m">–</td>':split(r.p2,r.v2,r.m2,null);
     const tail=gk?`<td class="r m">${sg(r.ss)}</td><td class="r m">${r.shots==null?'–':fmt(r.shots)}</td><td class="r l">${sg(r.gp,1)}</td>`
-      :`<td class="r m">${k?'–':sg(r.box)}</td><td class="r m">${k?'–':sg(r.on)}</td><td class="r l">${sg(k?r.ss:r.fin)}</td>`;
+      :`<td class="r xl">${k?'–':sg(r.box)}</td><td class="r xl">${k?'–':sg(r.on)}</td><td class="r xl">${sg(k?r.ss:r.fin)}</td>`;
     const nm=HIST.length?`<button class="pl" data-id="${r.id}" aria-expanded="${S.open===r.id}" title="Show his rating over time">${esc(r.name)}</button>`:`<b>${esc(r.name)}</b>`;
     return `<tr><td class="r">${fmt(r.rank)}</td><td class="r l">${fmt(r.rpos)}</td>
       <td class="cut name">${nm}${r.prov?` <span class="meta" title="Rated mainly on matches in ${esc(rated(r))}">· ${esc(rated(r))}</span>`:''}${r.out>60?` <span class="meta">· out ${r.out} d</span>`:''}<div class="sub">${esc(r.team)} · ${PN[r.pos]||esc(r.pos)}${r.age==null?'':' · '+fmt(r.age)}</div></td>
       <td class="cut l">${esc(r.nat||'–')}</td><td class="cut s" title="${esc(r.team)}">${esc(r.team)}</td><td class="m">${esc(r.league)}</td><td class="s">${PN[r.pos]||esc(r.pos)}</td>${nat}${sec}<td class="r s">${fmt(r.age)}</td>
-      <td class="r m">${mv(r)}</td><td class="r">${bar(r.v)}<b>${sg(r.v)}</b></td><td style="white-space:nowrap">${rqCell(r,CUR._rq)}</td><td class="r">${r.se==null?'–':Number(r.se).toFixed(2)}</td><td class="r s">${sg(r.v*38,1)}</td>
+      <td class="r m">${mv(r)}</td><td class="r">${bar(r.v)}<b>${sg(r.v)}</b></td><td style="white-space:nowrap">${rqCell(r,CUR._rq)}</td><td class="r">${r.se==null?'–':Number(r.se).toFixed(2)}</td><td class="r xxl">${sg(r.v*38,1)}</td>
       <td class="r xl">${sg(r.lg)}</td>${tail}<td class="r xl">${fmt(r.min)}</td></tr>`
       +(S.open===r.id?'<tr class="exp"><td colspan="20"><div id="card"></div></td></tr>':'')}).join('')||'<tr><td colspan="20" class="empty">No players match these filters.</td></tr>';
   $('#foot').innerHTML=all.length>rows.length?`<span>Showing ${rows.length} of ${all.length.toLocaleString('en-GB')} players.</span><span class="sp"></span><button class="chip" id="more">Show 200 more</button><button class="chip" id="all">Show all</button>`:`<span>${all.length.toLocaleString('en-GB')} players.</span>`;
