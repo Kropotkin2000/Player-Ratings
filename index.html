@@ -280,6 +280,10 @@ function fit(){let st=$('#fitcss');if(!st){st=document.createElement('style');st
     const i=ths.findIndex(t=>t.textContent.trim().toLowerCase().startsWith(name.toLowerCase())&&getComputedStyle(t).display!=='none');if(i<0)continue;
     css+=`#head tr>:nth-child(${i+1}),#body tr>:nth-child(${i+1}):not([colspan]){display:none}`;st.textContent=css}}
 addEventListener('resize',()=>fit());
+// the web fonts arrive after the first draw and widen every column: fit again then (user: still scrolled at 100%
+// zoom but not at 110%, where the breakpoints had already hidden more)
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fit());
+addEventListener('load',()=>fit());setTimeout(fit,1500);
 // ---- one player's rating over time
 async function card(){
   if(!$('#card'))return;const id=S.open;
