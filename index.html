@@ -109,7 +109,10 @@ tr.exp .x{float:right;margin-left:10px}
 .chart .dot.sel{fill:var(--bg);stroke:var(--accent);stroke-width:2.5}
 .tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;white-space:nowrap;z-index:2}
 .tip b{color:var(--ink)}
+svg.bell{vertical-align:middle;margin:0 5px}
 @media (max-width:1380px){.xl{display:none}}
+@media (max-width:860px){.rqx{display:none}}
+@media (max-width:440px){svg.bell{display:none}}
 @media (max-width:1120px){.l{display:none}td.cut{max-width:130px}}
 @media (max-width:860px){.m{display:none}}
 @media (max-width:640px){.s{display:none}.sub{display:block}td.name{max-width:46vw}header h1{font-size:30px}.tablewrap{padding:2px 4px 8px}}
@@ -143,6 +146,7 @@ tr.exp .x{float:right;margin-left:10px}
 
   <details class="panel">
     <summary>How to read the ratings</summary>
+    <p><b>RQ</b> (rating quotient) puts each player's place in the overall ranking on a normal curve, like an IQ score: 100 is the middle ranked player and every 15 points is one standard deviation (σ). So 115 is the top 16%, 130 the top 2.3% and 145 the top 0.13%; 85 is the bottom 16%. The small curve marks where he falls, and beside it are his percentile and how many σ he is from the middle. RQ only re-scales the ranking, so it keeps the order of the Rating and its uncertainty: two players a few RQ points apart are not really separated.</p>
     <p><b>Rating</b> is the xG difference per 90 minutes a player adds compared with an average Premier League starter in his position, so 0 is that average and +0.20 is a fifth of an expected goal a match. <b>Goals a season</b> is the same figure over 38 full matches. <b>±</b> is the uncertainty: two players closer together than that are not really separated.</p>
     <p>Each rating is built from the last two years of matches and has four parts. <b>League level</b>: how strong his league is against the Premier League. <b>Box score</b>: what his own numbers per 90 (xG, xA, passing, defensive actions and so on) are worth for his position. <b>On pitch</b>: how his team's xG for and against moves when he is playing, beyond what his own numbers explain. <b>Finishing</b>: goals above his xG, heavily damped because finishing is mostly luck over short spells.</p>
     <p><b>How the parts combine.</b> The four parts are added up, and then the same total for the average Premier League starter in his position is taken away. That average starter is himself well above zero on the parts, which is why the part columns add up to more than the Rating. Example: a winger with league level −0.09, box score +0.49, on pitch +0.05 and finishing +0.02 totals +0.47; the average Premier League winger totals about +0.13; his rating is +0.34.</p>
@@ -183,6 +187,25 @@ const POS=[['','All positions'],['GK','Keepers'],['CB','Centre-backs'],['FB','Fu
 const PN={GK:'GK',CB:'CB',FB:'FB',WB:'WB',CM:'CM',AM:'AM/W',ST:'ST'};
 const LG=(D.leagues||[]).map(l=>l.name);
 const rated=r=>String(r.rated||'another league').replace(/\s*\[\d+\]$/,'');
+// RQ (rating quotient, 2026-12-02): 100 + 15 z, z = the normal quantile of his place in the overall ranking of that
+// snapshot (mid-rank percentile). Same code as the dashboard's Ratings tab.
+function invNorm(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+  b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+  dd=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416],pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((dd[0]*q+dd[1])*q+dd[2])*q+dd[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((dd[0]*q+dd[1])*q+dd[2])*q+dd[3])*q+1)}
+  q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function rqAdd(d){if(!d||!d.rows||d._rq)return d;const n=d.rows.reduce((m,r)=>r.rank!=null&&r.rank>m?r.rank:m,0);
+  d.rows.forEach(r=>{if(r.rank==null||!n){r.rq=null;return}const p=(n-r.rank+0.5)/n,z=invNorm(p);r.rq=100+15*z;r.rqz=z;r.rqp=p});d._rq=n;return d}
+const rqPc=x=>x<0.1?x.toFixed(2):x<1?x.toFixed(1):String(Math.round(x));
+const rqTop=p=>{const t=100*(1-p);return t<=50?`top ${rqPc(t)}%`:`bottom ${rqPc(100*p)}%`};
+const rqSig=z=>(z>=0?'+':'−')+Math.abs(z).toFixed(1)+'σ';
+const RQ_BELL=(()=>{let s='';for(let i=0;i<=60;i++){const z=-3+i/10;s+=(i?'L':'M')+(i/60*46).toFixed(1)+' '+(13-11*Math.exp(-z*z/2)).toFixed(1)}return s})();
+function rqBell(z){if(z==null)return '';const zc=Math.max(-3,Math.min(3,z)),xz=(zc+3)/6*46;let a='M0 13';
+  for(let i=0;i<=60;i++){const zz=-3+i/10;if(zz>zc)break;a+='L'+(i/60*46).toFixed(1)+' '+(13-11*Math.exp(-zz*zz/2)).toFixed(1)}
+  a+=`L${xz.toFixed(1)} ${(13-11*Math.exp(-zc*zc/2)).toFixed(1)}L${xz.toFixed(1)} 13Z`;
+  return `<svg class="bell" width="46" height="14" viewBox="0 0 46 14" aria-hidden="true"><path d="${a}" fill="var(--accent)" opacity="0.3"/><path d="${RQ_BELL}" fill="none" stroke="var(--muted)" stroke-width="1"/><line x1="${xz.toFixed(1)}" x2="${xz.toFixed(1)}" y1="1" y2="13" stroke="var(--accent)" stroke-width="1.6"/></svg>`}
+const rqCell=(r,n)=>r.rq==null?'–':`<span title="Rating quotient ${Math.round(r.rq)}: ${rqTop(r.rqp)} of the ${n.toLocaleString('en-GB')} ranked players, ${rqSig(r.rqz)} from the middle (100 = middle, 15 = one standard deviation)"><b>${Math.round(r.rq)}</b>${rqBell(r.rqz)}<span class="meta rqx">${rqTop(r.rqp)} · ${rqSig(r.rqz)}</span></span>`;
 const past=()=>S.when<HIST.length;
 
 function controls(){
@@ -199,7 +222,7 @@ function controls(){
     $('#whenlab').textContent=past()?dfmt(HIST[S.when]):'Today ('+dfmt(D.asof)+')';$('#today').hidden=!past()}
 }
 function table(){
-  const gk=S.pos==='GK',term=norm(S.q.trim());
+  rqAdd(CUR);const gk=S.pos==='GK',term=norm(S.q.trim());
   const all=CUR.rows.filter(r=>(!S.prov||r.prov)&&(!S.pos||r.pos===S.pos||r.npos===S.pos||r.p2===S.pos)&&(!S.leagues.length||S.leagues.includes(r.league))&&(!S.nat||r.nat===S.nat)&&(!term||norm(r.name).includes(term)||norm(r.team).includes(term)));
   const val=r=>S.k==='g'?r.v:S.k==='fin'?(r.pos==='GK'?r.ss:r.fin):r[S.k];
   if(S.k==='name'||S.k==='team')all.sort((a,b)=>S.dir*String(a[S.k]).localeCompare(String(b[S.k])));
@@ -212,6 +235,7 @@ function table(){
     +th('age','Age','r s')
     +th('mv','Value €m','r m',"Fotmob's market value, in millions of euros")
     +th('v','Rating','r','xG difference per 90 against the average Premier League starter of his position')
+    +th('rq','RQ','','Rating quotient: his place in the overall ranking on a normal scale (100 = the middle ranked player, 15 = one standard deviation), with his percentile and how many standard deviations (σ) from the middle')
     +th('se','±','r','Uncertainty of the rating (one standard error)')
     +th('g','Goals a season','r s','Rating x 38 matches')
     +th('lg','League level','r xl',"His league's level against the Premier League, for his position")
@@ -232,9 +256,9 @@ function table(){
     return `<tr><td class="r">${fmt(r.rank)}</td><td class="r l">${fmt(r.rpos)}</td>
       <td class="cut name">${nm}${r.prov?` <span class="meta" title="Rated mainly on matches in ${esc(rated(r))}">· ${esc(rated(r))}</span>`:''}${r.out>60?` <span class="meta">· out ${r.out} d</span>`:''}<div class="sub">${esc(r.team)} · ${PN[r.pos]||esc(r.pos)}${r.age==null?'':' · '+fmt(r.age)}</div></td>
       <td class="cut l">${esc(r.nat||'–')}</td><td class="cut s" title="${esc(r.team)}">${esc(r.team)}</td><td class="m">${esc(r.league)}</td><td class="s">${PN[r.pos]||esc(r.pos)}</td>${nat}${sec}<td class="r s">${fmt(r.age)}</td>
-      <td class="r m">${mv(r)}</td><td class="r">${bar(r.v)}<b>${sg(r.v)}</b></td><td class="r">${r.se==null?'–':Number(r.se).toFixed(2)}</td><td class="r s">${sg(r.v*38,1)}</td>
+      <td class="r m">${mv(r)}</td><td class="r">${bar(r.v)}<b>${sg(r.v)}</b></td><td style="white-space:nowrap">${rqCell(r,CUR._rq)}</td><td class="r">${r.se==null?'–':Number(r.se).toFixed(2)}</td><td class="r s">${sg(r.v*38,1)}</td>
       <td class="r xl">${sg(r.lg)}</td>${tail}<td class="r xl">${fmt(r.min)}</td></tr>`
-      +(S.open===r.id?'<tr class="exp"><td colspan="19"><div id="card"></div></td></tr>':'')}).join('')||'<tr><td colspan="19" class="empty">No players match these filters.</td></tr>';
+      +(S.open===r.id?'<tr class="exp"><td colspan="20"><div id="card"></div></td></tr>':'')}).join('')||'<tr><td colspan="20" class="empty">No players match these filters.</td></tr>';
   $('#foot').innerHTML=all.length>rows.length?`<span>Showing ${rows.length} of ${all.length.toLocaleString('en-GB')} players.</span><span class="sp"></span><button class="chip" id="more">Show 200 more</button><button class="chip" id="all">Show all</button>`:`<span>${all.length.toLocaleString('en-GB')} players.</span>`;
   if($('#more'))$('#more').onclick=()=>{S.n+=200;table()};
   if($('#all'))$('#all').onclick=()=>{S.n=1e9;table()};
