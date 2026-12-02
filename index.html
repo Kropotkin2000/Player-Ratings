@@ -262,6 +262,7 @@ function table(){
       <td class="r xl">${sg(r.lg)}</td>${tail}<td class="r xl">${fmt(r.min)}</td></tr>`
       +(S.open===r.id?'<tr class="exp"><td colspan="20"><div id="card"></div></td></tr>':'')}).join('')||'<tr><td colspan="20" class="empty">No players match these filters.</td></tr>';
   $('#foot').innerHTML=all.length>rows.length?`<span>Showing ${rows.length} of ${all.length.toLocaleString('en-GB')} players.</span><span class="sp"></span><button class="chip" id="more">Show 200 more</button><button class="chip" id="all">Show all</button>`:`<span>${all.length.toLocaleString('en-GB')} players.</span>`;
+  fit();
   if($('#more'))$('#more').onclick=()=>{S.n+=200;table()};
   if($('#all'))$('#all').onclick=()=>{S.n=1e9;table()};
   document.querySelectorAll('th[data-k]').forEach(h=>{const go=()=>{const k=h.dataset.k;if(S.k===k)S.dir=-S.dir;else{S.k=k;S.dir=['rank','rpos','name','team','age','se'].includes(k)?1:-1}table()};
@@ -269,6 +270,16 @@ function table(){
   document.querySelectorAll('button.pl').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;S.open=S.open===id?null:id;table()});
   card();
 }
+// columns dropped in this order (least needed first) until the table fits its panel -- the breakpoints above cannot
+// know how wide this window's names and clubs make it (2026-12-02). Not on phones, where the layout is narrower anyway.
+const DROP=['Goals a season','Minutes','League level','Value','Nationality','2nd pos','Goals prevented','Shots faced',
+  'Finishing','On pitch','Box score','Natural','League','Age','±','Pos.'];
+function fit(){let st=$('#fitcss');if(!st){st=document.createElement('style');st.id='fitcss';document.head.appendChild(st)}st.textContent='';
+  const tbl=$('#head')&&$('#head').closest('table');if(!tbl||innerWidth<641)return;const wrap=tbl.parentElement,ths=[...tbl.querySelectorAll('thead th')];let css='';
+  for(const name of DROP){if(wrap.scrollWidth<=wrap.clientWidth+1)break;
+    const i=ths.findIndex(t=>t.textContent.trim().toLowerCase().startsWith(name.toLowerCase())&&getComputedStyle(t).display!=='none');if(i<0)continue;
+    css+=`#head tr>:nth-child(${i+1}),#body tr>:nth-child(${i+1}):not([colspan]){display:none}`;st.textContent=css}}
+addEventListener('resize',()=>fit());
 // ---- one player's rating over time
 async function card(){
   if(!$('#card'))return;const id=S.open;
